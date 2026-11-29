@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm --prefix .integration/backend ci --no-audit --no-fund
+      - run: npm --prefix .integration/backend install --no-audit --no-fund
       - run: php -l tests/production-contract-replay.php
       - run: node --check tests/production-contract-replay.mjs
       - run: node tests/production-contract-replay.mjs
