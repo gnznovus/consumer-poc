@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.12-dev
+ * Version: 0.0.13-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -34,7 +34,7 @@ function smpc_remote( $method, $path, $body = null ) {
         'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 75 : 12,
         'redirection' => 0,
         'sslverify' => true,
-        'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
+        'headers' => array( 'X-Consumer-Key' => $key, 'Accept' => 'application/json' ),
         'limit_response_size' => '/api/capabilities/browser/inspect' === $path ? 3300000 : ( '/api/capabilities/ai/generate' === $path ? 262144 : 65536 ),
     );
     if ( null !== $body ) {
@@ -176,10 +176,10 @@ function smpc_page() {
                 <input id="smpc-api-url" name="smpc_api_url" type="url" class="regular-text" required
                     value="<?php echo esc_attr( (string) get_option( 'smpc_api_url', '' ) ); ?>"
                     placeholder="https://your-backend-domain.example"></p>
-            <p><label for="smpc-api-key"><strong>API key</strong></label><br>
+            <p><label for="smpc-api-key"><strong>Consumer capability key</strong></label><br>
                 <input id="smpc-api-key" name="smpc_api_key" type="password" class="regular-text"
                     autocomplete="new-password" placeholder="<?php echo get_option( 'smpc_api_key' ) ? 'Saved — leave blank to keep existing key' : 'Enter backend API key'; ?>"></p>
-            <p class="description">This disposable POC stores credentials in WordPress options. The existing key is not displayed; enter a new key to replace it.</p>
+            <p class="description">This disposable POC stores its scoped backend consumer key in WordPress options. It cannot change backend provider credentials or operator settings. The existing key is not displayed.</p>
             <p><button class="button button-secondary" name="smpc_save_settings" value="1" type="submit">Save connection</button></p>
         </form>
         <div id="smpc-root" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px">
