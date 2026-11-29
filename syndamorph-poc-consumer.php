@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.14-dev
+ * Version: 0.0.15-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -28,7 +28,7 @@ function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
     $key = (string) get_option( 'smpc_api_key', '' );
     if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
-    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate|catalog|usage)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate|catalog|usage|settings)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
         'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 75 : 12,
@@ -246,6 +246,10 @@ add_action( 'wp_ajax_smpc_action', function () {
         wp_send_json_success( $result );
     } elseif ( 'usage_summary' === $task ) {
         $result = smpc_remote( 'GET', '/api/capabilities/ai/usage' );
+        if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
+        wp_send_json_success( $result );
+    } elseif ( 'provider_settings' === $task ) {
+        $result = smpc_models_settings_compatible();
         if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
         wp_send_json_success( $result );
     } elseif ( 'model_catalog' === $task ) {
