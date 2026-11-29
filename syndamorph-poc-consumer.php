@@ -35,7 +35,7 @@ function smpc_remote( $method, $path, $body = null ) {
         'redirection' => 0,
         'sslverify' => true,
         'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
-        'limit_response_size' => 65536,
+        'limit_response_size' => '/api/capabilities/ai/generate' === $path ? 262144 : 65536,
     );
     if ( null !== $body ) {
         $args['headers']['Content-Type'] = 'application/json';
@@ -193,7 +193,7 @@ function smpc_page() {
 <p>Discover a comfortable stay.</p></textarea></label></p>
             <p class="description">Paid AI modes call the configured backend. The migration-branch mode owns prompts, source validation, and Gutenberg compilation in WordPress; the backend provides generic inference only. Submit once; draft import remains manual.</p>
             <p class="description">HTML POC supports plain-text &lt;h1&gt;–&lt;h6&gt; and &lt;p&gt; tags only. Unsupported markup is rejected, not silently discarded.</p>
-            <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button> <button id="smpc-browser-inspect" class="button">Inspect HTML in Chromium</button></p>
+            <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button> <button id="smpc-browser-inspect" class="button">Inspect HTML in Chromium</button> <button id="smpc-catalog" class="button">Inspect AI models</button></p>
             <p id="smpc-notice" role="status" aria-live="polite"></p>
             <h3>Job evidence</h3>
             <pre id="smpc-summary" style="padding:14px;background:#f0f5f9;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre>
