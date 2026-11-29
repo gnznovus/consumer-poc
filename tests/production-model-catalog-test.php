@@ -30,4 +30,20 @@ ck($result['models'][1]['pricing']===null,'unknown prices never fabricated');
 ck($result['has_more']===true,'first page is not misrepresented as complete');
 ck(!str_contains(json_encode($result),'apiKey'),'no provider key');
 ck(is_wp_error(smpc_catalog_normalize([...$raw,'provider'=>'openai'],'anthropic')),'provider mismatch denied');
+
+function smpc_remote($method,$path) {
+    if($method!=='GET'||$path!=='/api/capabilities/ai/settings')return new WP_Error('unexpected_route');
+    return [
+        'provider'=>'anthropic','selectedModel'=>'claude-haiku-5-5',
+        'maxJobBudgetUsd'=>2,'enabled'=>true,'configured'=>true,'hasProviderCredential'=>true,
+        'pricing'=>['input'=>0.1,'output'=>0.5], 'pricingSource'=>'server_reference'
+    ];
+}
+$settings=smpc_models_settings_compatible();
+ck(!is_wp_error($settings),'read only settings adapter works');
+ck($settings['maxJobUsd']===2.0,'monthly job budget mapped');
+ck($settings['inputPrice']===0.1,'server input price mapped');
+ck($settings['outputPrice']===0.5,'server output price mapped');
+ck($settings['hasProviderCredential']===true,'presence only, never raw credential');
+ck(!str_contains(json_encode($settings),'apiKey'),'provider key omitted');
 echo "consumer model catalog fixture PASS\n";
