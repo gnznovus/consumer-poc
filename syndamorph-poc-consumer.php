@@ -166,13 +166,30 @@ add_action( 'wp_ajax_smpc_action', function () {
                 return true;
             };
             if ( ! $check( $blocks ) ) { wp_send_json_error( array( 'message' => 'Unsupported Gutenberg blocks.' ), 422 ); }
+            // Reusing a backend job must not silently create duplicate pages.
+            $existing_ids = get_posts( array(
+                'post_type' => 'page',
+                'post_status' => array( 'draft', 'pending', 'private', 'publish', 'future' ),
+                'fields' => 'ids', 'posts_per_page' => 1,
+                'meta_key' => '_smpc_source_job',
+                'meta_value' => $job_id,
+                'no_found_rows' => true,
+            ) );
+            if ( ! empty( $existing_ids ) ) {
+                $existing_id = (int) $existing_ids[0];
+                wp_send_json_success( array(
+                    'postId' => $existing_id,
+                    'editUrl' => get_edit_post_link( $existing_id, 'raw' ),
+                    'existing' => true,
+                ) );
+            }
             $post_id = wp_insert_post( wp_slash( array(
                 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => sanitize_text_field( $data['title'] ?? 'POC draft' ),
                 'post_content' => $markup,
             ) ), true );
             if ( is_wp_error( $post_id ) || ! $post_id ) { wp_send_json_error( array( 'message' => 'Could not save draft.' ), 500 ); }
             update_post_meta( $post_id, '_smpc_source_job', $job_id );
-            wp_send_json_success( array( 'postId' => $post_id, 'editUrl' => get_edit_post_link( $post_id, 'raw' ) ) );
+            wp_send_json_success( array( 'postId' => $post_id, 'editUrl' => get_edit_post_link( $post_id, 'raw' ), 'existing' => false ) );
         }
     } else {
         wp_send_json_error( array( 'message' => 'Unsupported action.' ), 400 );
