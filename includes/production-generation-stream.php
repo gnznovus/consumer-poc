@@ -56,7 +56,7 @@ function smpc_generation_stream( array $payload, ?callable $on_delta = null ) {
     $ready = curl_setopt_array( $handle, array(
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => wp_json_encode( array_merge( $payload, array( 'stream' => true ) ) ),
-        CURLOPT_HTTPHEADER => array( 'X-API-Key: ' . $key, 'Content-Type: application/json', 'Accept: text/event-stream' ),
+        CURLOPT_HTTPHEADER => array( 'X-Consumer-Key: ' . $key, 'Content-Type: application/json', 'Accept: text/event-stream' ),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_WRITEFUNCTION => $writer,
         CURLOPT_CONNECTTIMEOUT => 15,
