@@ -27,7 +27,12 @@
     if (busy) return;
     busy=true;buttons();show('Working…');
     try {
-      if (action==='start') current=await request('start',{title:$('smpc-title').value,brief:$('smpc-brief').value});
+      if (action==='start') current=await request('start',{
+        title:$('smpc-title').value,
+        mode:$('smpc-mode').value,
+        brief:$('smpc-brief').value,
+        source_html:$('smpc-html').value
+      });
       if (action==='poll') current=await request('poll',{job_id:current.id});
       if (action==='import') {
         const result=await request('import',{job_id:current.id});
