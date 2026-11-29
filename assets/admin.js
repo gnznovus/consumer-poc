@@ -198,8 +198,24 @@
     show('Requesting isolated Chromium inspection…');
     try {
       const evidence = await request('browser_inspect', {source_html: html.value});
-      status.textContent = JSON.stringify(evidence, null, 2);
-      show('Browser capability returned ' + (evidence.viewports?.length || 0) + ' viewport observations.');
+      const imageArea = $('smpc-browser-images');
+      imageArea?.replaceChildren();
+      const viewports = (evidence.viewports || []).map(v => {
+        const {screenshot, ...measurement} = v;
+        if (screenshot?.media_type === 'image/png' && typeof screenshot.data === 'string') {
+          const img = document.createElement('img');
+          img.src = 'data:image/png;base64,' + screenshot.data;
+          img.alt = 'Chromium screenshot at ' + v.width + 'px';
+          img.style.cssText = 'max-width:100%;width:300px;height:auto;border:1px solid #ddd';
+          imageArea?.append(img);
+        }
+        return {...measurement, screenshot: screenshot ? {
+          media_type:screenshot.media_type, encodedBytes:screenshot.data?.length || 0
+        } : null};
+      });
+      status.textContent = JSON.stringify({...evidence, viewports}, null, 2);
+      show('Browser capability returned ' + viewports.length +
+        ' viewport measurements and visual evidence screenshots.');
     } catch (error) {
       show('Browser inspection failed: ' + error.message);
     } finally {busy = false; buttons();}
