@@ -23,13 +23,9 @@ function smpc_generation_payload(
             return new WP_Error( 'sm_vision_invalid', 'Invalid inspection screenshot.' );
         }
     }
-    if ( $stream ) {
-        // Do not quietly pretend SSE/callback delivery works.
-        return new WP_Error( 'sm_generation_stream_unsupported', 'Streaming transport has not been migrated.' );
-    }
     $payload = array(
         'provider' => $provider, 'system' => $system, 'input' => $input,
-        'maxTokens' => $max_tokens, 'stream' => false,
+        'maxTokens' => $max_tokens, 'stream' => $stream,
         'images' => $images, 'cachePrefix' => $cache_prefix,
     );
     // Backend selects/authorizes its configured model. A consumer-provided model is a constraint only.
@@ -73,6 +69,7 @@ function smpc_models_generate_compatible(
     $payload = smpc_generation_payload( $provider, $model, $system, $input,
         $max_tokens, $stream, $images, $cache_prefix );
     if ( is_wp_error( $payload ) ) { return $payload; }
+    if ( $stream ) { return smpc_generation_stream( $payload, $on_delta ); }
     $reply = smpc_remote( 'POST', '/api/capabilities/ai/generate', $payload );
     if ( is_wp_error( $reply ) ) { return $reply; }
     return smpc_generation_result( $reply );
