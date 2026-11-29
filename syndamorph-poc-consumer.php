@@ -2,11 +2,12 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.7-dev
+ * Version: 0.0.8-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/includes/shared-team.php';
+require_once __DIR__ . '/includes/production-generation-adapter.php';
 
 function smpc_origin() {
     $raw = (string) get_option( 'smpc_api_url', '' );
@@ -25,10 +26,10 @@ function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
     $key = (string) get_option( 'smpc_api_key', '' );
     if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
-    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/text|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
-        'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 55 : 12,
+        'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 75 : 12,
         'redirection' => 0,
         'sslverify' => true,
         'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
