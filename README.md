@@ -1,6 +1,6 @@
 # SyndaMorph WordPress API Consumer POC
 
-Minimal WordPress plugin demonstrating **WordPress → remote Node HTTP API → simulated production-team job → Gutenberg draft**.
+Minimal WordPress plugin demonstrating **WordPress → authenticated remote Node API → mock, deterministic HTML or paid AI team → editable Gutenberg draft**.
 
 This is a standalone, disposable experiment. It does not replace or alter SyndaMorph or Unpacker.
 
@@ -23,7 +23,7 @@ The connection form persists the URL and key in WordPress options (POC only). Th
 
 ## Limitations
 
-- No actual AI, Playwright, CSS fidelity, ZIP delivery, or lease.
+- Real Anthropic execution is available through the backend, but full production-grade AI collaboration, Playwright integration, CSS fidelity, ZIP delivery, and lease handling remain out of scope.
 - Jobs are volatile and restarting the backend loses their state.
 - Each import creates a separate **draft** intentionally; no in-place updates in this architecture-only experiment.
 - Administrator-only WordPress AJAX using a nonce; the shared backend POC key is server-side only.
@@ -53,3 +53,17 @@ The Anthropic key and exact model ID are configured **only on the separate Node 
 Real-AI provider credentials, model IDs, token rates, and the per-job estimated budget are now entered via the **`backend-poc` React dashboard**, not WordPress and not Plesk's Anthropic environment variables. The WordPress consumer still uses its existing authenticated **Backend URL + API key** connection and the existing `ai` workflow. No WordPress plugin code update is needed for this backend configuration milestone.
 
 First save a provider API key in the backend dashboard, refresh the live Anthropic model catalog, select the exact model ID, enter verified USD-per-million-token input/output pricing and the job budget, then explicitly enable paid execution when authorized. The backend never returns the provider key to WordPress. The budget is a conservative admission estimate, **not guaranteed billing or an account-wide spending limit**. Do not run paid jobs before `backend-poc` tests, deployment, and authorization have been verified.
+
+## v0.0.5 — Real AI end-to-end WordPress test
+
+The consumer now provides a dedicated **Real AI team (experimental, paid)** workflow. Use the backend's existing saved provider configuration, model, pricing, and per-job budget; **do not enter the Anthropic credential in WordPress**.
+
+1. In **Tools → SyndaMorph API POC**, retain the previously saved backend HTTPS URL and transport API key.
+2. Select **Real AI team (experimental, paid)** and enter the representative strict HTML fixture (plain `h1`–`h6`/`p` only).
+3. Click **Run real AI team (paid)** **once**. The consumer submits one authenticated job, then polls its status every 2.5 seconds for up to three minutes; it never resubmits the paid job automatically. On timeout or transport failure, use **Refresh job**.
+4. Inspect the job evidence summary (phase history, provider usage count, input/output tokens, selected model, estimated cost, Gutenberg block count); optionally expand **Raw backend job JSON**.
+5. Once the backend reports `completed`, click **Import Gutenberg draft** manually, then **Open Gutenberg draft** to inspect editable headings and paragraphs. Failed and running jobs cannot be imported.
+
+The consumer prevents repeat imports from the same backend job ID by returning a previously created page instead of inserting a new one (POC-level idempotency; not a concurrent import transaction). WordPress remains draft-only on initial import, with admin capability + AJAX nonce checks and a native Gutenberg block allowlist. Existing `mock` and `html` workflows remain available.
+
+**Verification required:** Upgrade the plugin files to this revision on a disposable WordPress instance; test real AI submit, automatic status refresh, Gutenberg draft creation, editor edit/save, and frontend preview. This POC is still text-only and does not yet validate real Playwright capture, visual fidelity, Adaptive Surgery, or durable backend job storage. A paid test consumes provider allowance even if it fails.
