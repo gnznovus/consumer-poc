@@ -46,3 +46,15 @@ Neither migration branch is deployed merely because it was pushed. The live `poc
 - No consumer-level quota, price billing guarantee, durable ledger, scoped JWT or browser tool endpoint yet.
 
 No production SyndaMorph or Unpacker code changes.
+
+## Iteration 2 — Full consumer-owned team and browser tool
+
+- New mode: **Consumer-owned four-agent AI team (paid)**, distinct from the single-inference `shared` experiment and legacy backend-owned `ai` reference mode.
+- `includes/shared-team.php`: WordPress owns phase instructions, four model handoffs, output contracts, usage history, exact-source validation, local Gutenberg compilation and final acceptance. Each phase is one explicit AJAX request against generic `/api/capabilities/ai/text`.
+- `assets/admin.js`: runs the four queued consumer-owned phases sequentially using the existing polling UI; failed jobs never enable import.
+- `browser_inspect`: sends bounded source HTML to generic `/api/capabilities/browser/inspect`; WordPress displays DOM evidence (no SyndaMorph-specific browser operation in the backend).
+- `tests/shared-team-test.php` exercises role ownership and final acceptance without WordPress or provider calls; CI runs this alongside existing parser/compiler and syntax checks.
+
+**Important constraints:** Consumer checkpoints live in one-hour WordPress transients, and phase requests are serialized by per-job option locks. A crashed/ambiguous paid phase fails closed and may require manual investigation; do **not** rerun it blindly. The per-phase API uses one 55-second PHP request, not an asynchronous production queue. Multi-admin access, indefinite history, complete SyndaMorph collaboration logic, autonomous repair, production browser screenshots and actual Plesk paid execution are intentionally unproven in these POCs.
+
+**Deployment:** Do not use baseline `poc.syndacast.com` for this branch. It must be staged separately. Branch creation and GitHub CI do not deploy code or authorize paid calls.
