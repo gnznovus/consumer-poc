@@ -1,0 +1,18 @@
+name: Consumer migration checks
+on:
+  push:
+    branches: [feat/shared-capability-migration-poc]
+  pull_request:
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: php -l syndamorph-poc-consumer.php
+      - run: php tests/shared-workflow-test.php
+      - run: node --check assets/admin.js
