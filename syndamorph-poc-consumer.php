@@ -2,13 +2,14 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.9-dev
+ * Version: 0.0.10-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/includes/shared-team.php';
 require_once __DIR__ . '/includes/production-generation-adapter.php';
 require_once __DIR__ . '/includes/production-generation-stream.php';
+require_once __DIR__ . '/includes/production-model-catalog.php';
 
 function smpc_origin() {
     $raw = (string) get_option( 'smpc_api_url', '' );
@@ -27,7 +28,7 @@ function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
     $key = (string) get_option( 'smpc_api_key', '' );
     if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
-    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate|catalog)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
         'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 75 : 12,
@@ -236,6 +237,10 @@ add_action( 'wp_ajax_smpc_action', function () {
         if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
         $result = smpc_team_step( $job_id );
         if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 409 ); }
+        wp_send_json_success( $result );
+    } elseif ( 'model_catalog' === $task ) {
+        $result = smpc_models_catalog_compatible( 'anthropic' );
+        if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
         wp_send_json_success( $result );
     } elseif ( 'browser_inspect' === $task ) {
         $inspect_html = isset( $_POST['source_html'] ) && is_string( $_POST['source_html'] ) ? wp_unslash( $_POST['source_html'] ) : '';
