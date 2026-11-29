@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.13-dev
+ * Version: 0.0.14-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -35,8 +35,13 @@ function smpc_remote( $method, $path, $body = null ) {
         'redirection' => 0,
         'sslverify' => true,
         'headers' => array( 'X-Consumer-Key' => $key, 'Accept' => 'application/json' ),
+
         'limit_response_size' => '/api/capabilities/browser/inspect' === $path ? 3300000 : ( '/api/capabilities/ai/generate' === $path ? 262144 : 65536 ),
     );
+    // Every potentially paid inference call has an independent durable backend claim.
+    if ( in_array( $path, array( '/api/capabilities/ai/text', '/api/capabilities/ai/generate' ), true ) ) {
+        $args['headers']['X-Request-Id'] = wp_generate_uuid4();
+    }
     if ( null !== $body ) {
         $args['headers']['Content-Type'] = 'application/json';
         $args['body'] = wp_json_encode( $body );
