@@ -1,0 +1,125 @@
+<?php
+/**
+ * Plugin Name: SyndaMorph API Consumer POC
+ * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
+ * Version: 0.0.1
+ * Requires PHP: 8.1
+ */
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+function smpc_origin() {
+    $raw = defined( 'SYNDAMORPH_POC_API_URL' ) ? (string) SYNDAMORPH_POC_API_URL : '';
+    if ( ! $raw || ! filter_var( $raw, FILTER_VALIDATE_URL ) ) { return ''; }
+    $parts = wp_parse_url( $raw );
+    if ( ! is_array( $parts ) || isset( $parts['user'], $parts['pass'] ) || ! empty( $parts['query'] ) || ! empty( $parts['fragment'] ) || ! empty( $parts['path'] ) && '/' !== $parts['path'] ) { return ''; }
+    $scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
+    $host = strtolower( (string) ( $parts['host'] ?? '' ) );
+    $port = isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '';
+    if ( 'https' !== $scheme && !( 'http' === $scheme && in_array( $host, array( '127.0.0.1', 'localhost' ), true ) ) ) { return ''; }
+    if ( ! preg_match( '/^[a-z0-9.-]+$/D', $host ) ) { return ''; }
+    return "$scheme://$host$port";
+}
+
+function smpc_remote( $method, $path, $body = null ) {
+    $origin = smpc_origin();
+    $key = defined( 'SYNDAMORPH_POC_API_KEY' ) ? (string) SYNDAMORPH_POC_API_KEY : '';
+    if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Configure the backend URL and API key in wp-config.php.' ); }
+    if ( ! preg_match( '~^/api/jobs(?:/[a-f0-9-]{36})?$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    $args = array(
+        'method' => $method,
+        'timeout' => 12,
+        'redirection' => 0,
+        'sslverify' => true,
+        'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
+        'limit_response_size' => 65536,
+    );
+    if ( null !== $body ) {
+        $args['headers']['Content-Type'] = 'application/json';
+        $args['body'] = wp_json_encode( $body );
+    }
+    $response = wp_remote_request( $origin . $path, $args );
+    if ( is_wp_error( $response ) ) { return new WP_Error( 'smpc_transport', 'Backend connection failed. Check URL, TLS and service status.' ); }
+    $code = wp_remote_retrieve_response_code( $response );
+    $data = json_decode( wp_remote_retrieve_body( $response ), true );
+    if ( ! is_array( $data ) || $code < 200 || $code >= 300 ) { return new WP_Error( 'smpc_api', 'Backend returned HTTP ' . (int) $code . '.' ); }
+    return $data;
+}
+
+add_action( 'admin_menu', function () {
+    add_management_page( 'SyndaMorph API Consumer POC', 'SyndaMorph API POC', 'manage_options', 'syndamorph-poc-consumer', 'smpc_page' );
+} );
+
+function smpc_page() {
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.1', true );
+    wp_add_inline_script( 'smpc-admin', 'window.SyndaMorphPOC=' . wp_json_encode( array(
+        'endpoint' => admin_url( 'admin-ajax.php' ),
+        'nonce' => wp_create_nonce( 'smpc_admin' ),
+        'configured' => (bool) smpc_origin(),
+    ) ) . ';', 'before' );
+    ?>
+    <div class="wrap"><h1>SyndaMorph — API Consumer POC</h1>
+        <p>WordPress talks to the standalone Node backend, then imports a Gutenberg draft. This is not the full SyndaMorph product.</p>
+        <?php if ( ! smpc_origin() ) : ?><div class="notice notice-error"><p>Set SYNDAMORPH_POC_API_URL and SYNDAMORPH_POC_API_KEY in wp-config.php.</p></div><?php endif; ?>
+        <div id="smpc-root" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px">
+            <p><label><strong>Page title</strong><br><input id="smpc-title" class="regular-text" value="Hotel demo" maxlength="100"></label></p>
+            <p><label><strong>Source brief</strong><br><textarea id="smpc-brief" rows="4" style="width:100%;max-width:650px" maxlength="1200">A welcome page showcasing our rooms and amenities.</textarea></label></p>
+            <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button></p>
+            <p id="smpc-notice" role="status" aria-live="polite"></p>
+            <pre id="smpc-status" style="padding:16px;background:#f6f7f7;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        </div>
+    </div>
+    <?php
+}
+
+add_action( 'wp_ajax_smpc_action', function () {
+    if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( array( 'message' => 'Forbidden' ), 403 ); }
+    check_ajax_referer( 'smpc_admin', 'nonce' );
+    $task = isset( $_POST['task'] ) ? sanitize_key( wp_unslash( $_POST['task'] ) ) : '';
+    $job_id = isset( $_POST['job_id'] ) ? sanitize_text_field( wp_unslash( $_POST['job_id'] ) ) : '';
+    if ( 'start' === $task ) {
+        $title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+        $brief = isset( $_POST['brief'] ) ? sanitize_textarea_field( wp_unslash( $_POST['brief'] ) ) : '';
+        if ( strlen( $title ) < 2 || strlen( $title ) > 100 || strlen( $brief ) < 5 || strlen( $brief ) > 1200 ) {
+            wp_send_json_error( array( 'message' => 'Enter a title and a brief.' ), 400 );
+        }
+        $result = smpc_remote( 'POST', '/api/jobs', array( 'title' => $title, 'brief' => $brief ) );
+    } elseif ( in_array( $task, array( 'poll', 'import' ), true ) ) {
+        if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
+        $result = smpc_remote( 'GET', '/api/jobs/' . $job_id );
+        if ( ! is_wp_error( $result ) && 'import' === $task ) {
+            if ( ( $result['status'] ?? '' ) !== 'completed' || ! is_array( $result['result'] ?? null ) ) {
+                wp_send_json_error( array( 'message' => 'Job is not complete.' ), 409 );
+            }
+            $data = $result['result'];
+            $markup = $data['blockMarkup'] ?? null;
+            // This POC accepts only the known deterministic generator output, never arbitrary remote HTML.
+            if ( ( $data['engine'] ?? '' ) !== 'deterministic-mock' || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
+                ! str_contains( $markup, '<!-- wp:group ' ) ||
+                preg_match( '/<(?:script|iframe|object|embed|form|style)\b/i', $markup ) ) {
+                wp_send_json_error( array( 'message' => 'Unexpected mock result.' ), 422 );
+            }
+            $blocks = parse_blocks( $markup );
+            $allowed = array( 'core/group', 'core/heading', 'core/paragraph', 'core/buttons', 'core/button' );
+            $check = static function ( $items ) use ( &$check, $allowed ) {
+                foreach ( $items as $block ) {
+                    if ( ! in_array( $block['blockName'], $allowed, true ) ) { return false; }
+                    if ( ! $check( $block['innerBlocks'] ) ) { return false; }
+                }
+                return true;
+            };
+            if ( ! $check( $blocks ) ) { wp_send_json_error( array( 'message' => 'Unsupported Gutenberg blocks.' ), 422 ); }
+            $post_id = wp_insert_post( wp_slash( array(
+                'post_type' => 'page', 'post_status' => 'draft', 'post_title' => sanitize_text_field( $data['title'] ?? 'POC draft' ),
+                'post_content' => $markup,
+            ) ), true );
+            if ( is_wp_error( $post_id ) || ! $post_id ) { wp_send_json_error( array( 'message' => 'Could not save draft.' ), 500 ); }
+            update_post_meta( $post_id, '_smpc_source_job', $job_id );
+            wp_send_json_success( array( 'postId' => $post_id, 'editUrl' => get_edit_post_link( $post_id, 'raw' ) ) );
+        }
+    } else {
+        wp_send_json_error( array( 'message' => 'Unsupported action.' ), 400 );
+    }
+    if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
+    wp_send_json_success( $result );
+} );
