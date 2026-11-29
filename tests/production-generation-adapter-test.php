@@ -18,7 +18,7 @@ $payload=smpc_generation_payload('anthropic','claude-haiku-5-5','System prompt',
 check(is_array($payload),'accept production-shaped call');
 check($payload['maxTokens']===16384 && count($payload['images'])===1,'preserves cap and images');
 check($payload['cachePrefix']==='Reusable prefix','preserves caching prefix');
-check(is_wp_error(smpc_generation_payload('anthropic','','a','b',10,true)),'streaming is explicit unsupported');
+check(smpc_generation_payload('anthropic','','a','b',10,true)['stream']===true,'streaming is passed to SSE transport');
 check(is_wp_error(smpc_generation_payload('anthropic','','a','b',10,false,array(array('media_type'=>'image/gif','data'=>'YWJj')))),'bad image rejected');
 $ok=smpc_generation_result(array('text'=>'Agent JSON','model'=>'claude-haiku-5-5','stopReason'=>'end_turn',
     'usage'=>array('inputTokens'=>100,'outputTokens'=>10,'cacheReadTokens'=>20,'cacheWriteTokens'=>4)));
