@@ -70,7 +70,7 @@ function smpc_page() {
             $settings_notice = 'Backend settings saved.';
         }
     }
-    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.4', true );
+    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), (string) filemtime( plugin_dir_path( __FILE__ ) . 'assets/admin.js' ), true );
     wp_add_inline_script( 'smpc-admin', 'window.SyndaMorphPOC=' . wp_json_encode( array(
         'endpoint' => admin_url( 'admin-ajax.php' ),
         'nonce' => wp_create_nonce( 'smpc_admin' ),
@@ -96,7 +96,7 @@ function smpc_page() {
         <div id="smpc-root" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px">
             <p><label><strong>Page title</strong><br><input id="smpc-title" class="regular-text" value="Hotel demo" maxlength="100"></label></p>
             <p><label for="smpc-mode"><strong>Workflow</strong></label><br>
-                <select id="smpc-mode"><option value="mock">Mock AI team (baseline)</option><option value="html">Real HTML → Gutenberg (strict POC subset)</option></select></p>
+                <select id="smpc-mode"><option value="mock">Mock AI team (baseline)</option><option value="html">Real HTML → Gutenberg (strict POC subset)</option><option value="ai">Real AI team (experimental, paid)</option></select></p>
             <p><label><strong>Source brief (mock)</strong><br><textarea id="smpc-brief" rows="4" style="width:100%;max-width:650px" maxlength="1200">A welcome page showcasing our rooms and amenities.</textarea></label></p>
             <p><label><strong>Source HTML (real conversion)</strong><br><textarea id="smpc-html" rows="6" style="width:100%;max-width:650px" maxlength="12000"><h1>Hotel demo</h1>
 <p>Welcome to our hotel and rooms.</p>
@@ -122,13 +122,13 @@ add_action( 'wp_ajax_smpc_action', function () {
         if ( strlen( $title ) < 2 || strlen( $title ) > 100 ) {
             wp_send_json_error( array( 'message' => 'Enter a title and a brief.' ), 400 );
         }
-        $mode = isset( $_POST['mode'] ) && 'html' === sanitize_key( wp_unslash( $_POST['mode'] ) ) ? 'html' : 'mock';
+        $mode = isset( $_POST['mode'] ) && in_array( sanitize_key( wp_unslash( $_POST['mode'] ) ), array( 'html', 'ai' ), true ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'mock';
         $source_html = isset( $_POST['source_html'] ) && is_string( $_POST['source_html'] ) ? wp_unslash( $_POST['source_html'] ) : '';
-        if ( 'html' === $mode && ( strlen( $source_html ) > 12000 || strlen( $source_html ) < 7 ) ) {
+        if ( in_array( $mode, array( 'html', 'ai' ), true ) && ( strlen( $source_html ) > 12000 || strlen( $source_html ) < 7 ) ) {
             wp_send_json_error( array( 'message' => 'HTML source must be 7–12000 bytes.' ), 400 );
         }
-        $result = smpc_remote( 'POST', '/api/jobs', 'html' === $mode
-            ? array( 'mode' => 'html', 'title' => $title, 'sourceHtml' => $source_html )
+        $result = smpc_remote( 'POST', '/api/jobs', in_array( $mode, array( 'html', 'ai' ), true )
+            ? array( 'mode' => $mode, 'title' => $title, 'sourceHtml' => $source_html )
             : array( 'mode' => 'mock', 'title' => $title, 'brief' => $brief ) );
     } elseif ( in_array( $task, array( 'poll', 'import' ), true ) ) {
         if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
@@ -140,7 +140,7 @@ add_action( 'wp_ajax_smpc_action', function () {
             $data = $result['result'];
             $markup = $data['blockMarkup'] ?? null;
             // This POC accepts only the known deterministic generator output, never arbitrary remote HTML.
-            if ( ! in_array( $data['engine'] ?? '', array( 'deterministic-mock', 'html-core-v1' ), true ) || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
+            if ( ! in_array( $data['engine'] ?? '', array( 'deterministic-mock', 'html-core-v1', 'anthropic-ai-poc-v1' ), true ) || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
                 ! str_contains( $markup, '<!-- wp:' ) ||
                 preg_match( '/<(?:script|iframe|object|embed|form|style)\b/i', $markup ) ) {
                 wp_send_json_error( array( 'message' => 'Unexpected mock result.' ), 422 );
