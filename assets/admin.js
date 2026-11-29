@@ -225,11 +225,7 @@
     try {
       const usage = await request('usage_summary');
       status.textContent = JSON.stringify(usage, null, 2);
-      show('Backend recorded ' + usage.events + ' inference events; estimated provider cost 
-  showMode();
-  render();
-})();
- +
+      show('Backend recorded ' + usage.events + ' inference events; estimated provider cost USD ' +
         Number(usage.estimatedCostUsd || 0).toFixed(6) + '. POC-wide, not per-job billing.');
     } catch (error) {
       show('Usage journal unavailable: ' + error.message);
