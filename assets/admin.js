@@ -35,7 +35,8 @@
   const showMode = () => {
     const selected = mode.value;
     start.textContent = selected === 'ai' ? 'Run real AI team (paid)' :
-      selected === 'html' ? 'Convert HTML' : 'Run mock AI team';
+      selected === 'html' ? 'Convert HTML' :
+      selected === 'shared' ? 'Run consumer-owned AI (paid)' : 'Run mock AI team';
     brief.closest('p').hidden = selected !== 'mock';
     html.closest('p').hidden = selected === 'mock';
   };
@@ -137,6 +138,10 @@
       if (PENDING.has(current.status)) {
         show('Job submitted. Waiting for backend execution…');
         schedulePoll();
+      } else if (current.status === 'completed') {
+        show('Consumer accepted the inference and compiled Gutenberg. Review before importing a draft.');
+      } else if (current.status === 'failed') {
+        show('Consumer rejected the inference: ' + (current.error || 'unknown_error') + '. No draft was imported.');
       } else {
         show('Job returned status: ' + current.status);
       }
