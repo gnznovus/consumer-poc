@@ -81,8 +81,10 @@
     if (!current || busy) return;
     busy = true;
     buttons();
+    let succeeded = false;
     try {
       current = await request('poll', {job_id: current.id});
+      succeeded = true;
       render();
       if (current.status === 'completed') {
         stopPolling();
@@ -99,7 +101,7 @@
     } finally {
       busy = false;
       buttons();
-      if (current && PENDING.has(current.status) && pollTimer === null && !manual) schedulePoll();
+      if (succeeded && current && PENDING.has(current.status) && pollTimer === null && !manual) schedulePoll();
     }
   };
   const schedulePoll = () => {
