@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.11-dev
+ * Version: 0.0.12-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -35,7 +35,7 @@ function smpc_remote( $method, $path, $body = null ) {
         'redirection' => 0,
         'sslverify' => true,
         'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
-        'limit_response_size' => '/api/capabilities/ai/generate' === $path ? 262144 : 65536,
+        'limit_response_size' => '/api/capabilities/browser/inspect' === $path ? 3300000 : ( '/api/capabilities/ai/generate' === $path ? 262144 : 65536 ),
     );
     if ( null !== $body ) {
         $args['headers']['Content-Type'] = 'application/json';
@@ -249,7 +249,7 @@ add_action( 'wp_ajax_smpc_action', function () {
     } elseif ( 'browser_inspect' === $task ) {
         $inspect_html = isset( $_POST['source_html'] ) && is_string( $_POST['source_html'] ) ? wp_unslash( $_POST['source_html'] ) : '';
         if ( strlen( $inspect_html ) > 12000 || false === smpc_shared_blocks( $inspect_html ) ) { wp_send_json_error( array( 'message' => 'Unsupported inspection HTML.' ), 400 ); }
-        $result = smpc_remote( 'POST', '/api/capabilities/browser/inspect', array( 'html' => $inspect_html, 'viewports' => array( 390, 1440 ) ) );
+        $result = smpc_remote( 'POST', '/api/capabilities/browser/inspect', array( 'html' => $inspect_html, 'viewports' => array( 390, 1440 ), 'includeScreenshots' => true ) );
         if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
         wp_send_json_success( $result );
     } elseif ( in_array( $task, array( 'poll', 'import' ), true ) ) {
