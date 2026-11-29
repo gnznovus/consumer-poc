@@ -15,6 +15,8 @@ jobs:
           node-version: '22'
       - run: php -l syndamorph-poc-consumer.php
       - run: php -l includes/shared-team.php
+      - run: php -l includes/production-generation-adapter.php
+      - run: php tests/production-generation-adapter-test.php
       - run: php tests/shared-workflow-test.php
       - run: php tests/shared-team-test.php
       - run: node --check assets/admin.js
