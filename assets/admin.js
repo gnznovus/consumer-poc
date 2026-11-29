@@ -40,9 +40,10 @@
         notice.replaceChildren('Imported successfully. ',a);return;
       }
       status.textContent=JSON.stringify(current,null,2);
-      show(current.status==='completed'?'Job completed. Ready to import.':'Job running. Click Refresh job.');
+      show(current.status==='completed'?'Job completed. Ready to import.':current.status==='failed'?'Job failed: '+(current.error||'unknown_error'):'Job running. Click Refresh job.');
     } catch(e){show(e.message);} finally {busy=false;buttons();}
   };
+  $('smpc-mode').addEventListener('change',()=>{start.textContent=$('smpc-mode').value==='ai'?'Run real AI team':$('smpc-mode').value==='html'?'Convert HTML':'Run mock AI team';});
   start.addEventListener('click',()=>run('start'));
   refresh.addEventListener('click',()=>run('poll'));
   importBtn.addEventListener('click',()=>run('import'));
