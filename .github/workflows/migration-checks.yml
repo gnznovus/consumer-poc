@@ -48,3 +48,5 @@ jobs:
       - run: php -l tests/production-contract-replay.php
       - run: node --check tests/production-contract-replay.mjs
       - run: node tests/production-contract-replay.mjs
+      - name: Verify unchanged real SyndaMorph AI engine fixtures
+        run: php .integration/syndamorph/tests/real-ai-poc-test.php
