@@ -28,3 +28,11 @@ The connection form persists the URL and key in WordPress options (POC only). Th
 - Each import creates a separate **draft** intentionally; no in-place updates in this architecture-only experiment.
 - Administrator-only WordPress AJAX using a nonce; the shared backend POC key is server-side only.
 - Run against a disposable WordPress site. Do not install alongside production SyndaMorph for a production workflow.
+
+## Real HTML workflow (v0.0.3)
+
+From **Tools → SyndaMorph API POC**, select **Real HTML → Gutenberg**, enter a title and simple HTML source, and submit the job. The Node server performs real deterministic source conversion, and the consumer imports the returned editable native Gutenberg blocks as a new draft. Use **Mock AI team** to compare with the original baseline.
+
+The initial HTML subset is intentionally restricted to plain-text `<h1>`–`<h6>` and `<p>` elements with no attributes or nested markup. Unsupported input fails explicitly. No real AI, Playwright, styling or production SyndaMorph compiler migration is included yet.
+
+The Plesk Node app must be updated to the matching backend revision before running the HTML workflow. Keep the admin-configured HTTPS backend URL and key unchanged when upgrading this plugin.
