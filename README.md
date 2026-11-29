@@ -40,3 +40,10 @@ The Plesk Node app must be updated to the matching backend revision before runni
 ## v0.0.4 Gutenberg import patch
 
 Permit whitespace-only freeform blocks created by WordPress `parse_blocks()` between top-level Gutenberg blocks. Reject non-whitespace freeform HTML and unsupported block types as before.
+
+
+## Experimental real-AI backend mode (not yet live-validated)
+
+The WordPress UI now offers **Real AI team (experimental, paid)**. It submits the same strict text-only HTML subset with `mode: "ai"` over the existing authenticated HTTPS connection, polls the asynchronous backend job, and permits the named `anthropic-ai-poc-v1` result through the existing native Gutenberg block allowlist. Failed jobs report their sanitized backend error and are not importable. All imports remain administrator-only drafts.
+
+The Anthropic key and exact model ID are configured **only on the separate Node backend**, never in the WordPress connection form. Install matching `backend-poc` and `consumer-poc` revisions first. This update does **not** prove paid model execution, real-browser fidelity, the production SyndaMorph compiler or Adaptive Surgery. The backend's real-AI mode is limited to a four-call experimental team with a strict heading/paragraph compiler. Paid execution requires separately approved budget/configuration and verification. Keep existing mock and deterministic HTML workflows as controls.
