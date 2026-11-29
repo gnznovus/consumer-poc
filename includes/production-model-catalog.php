@@ -60,3 +60,29 @@ function smpc_models_catalog_compatible( string $provider ) {
     if ( is_wp_error( $raw ) ) { return $raw; }
     return smpc_catalog_normalize( $raw, $provider );
 }
+
+/**
+ * Maps server-owned provider settings without requiring live model discovery.
+ * Unlike the model catalog, this remains usable if the upstream model API is down.
+ */
+function smpc_models_settings_compatible() {
+    $raw = smpc_remote( 'GET', '/api/capabilities/ai/settings' );
+    if ( is_wp_error( $raw ) ) { return $raw; }
+    if ( 'anthropic' !== ( $raw['provider'] ?? '' ) ||
+        ! is_string( $raw['selectedModel'] ?? null ) ||
+        ! is_numeric( $raw['maxJobBudgetUsd'] ?? null ) ) {
+        return new WP_Error( 'sm_model_invalid', 'Invalid backend provider settings.' );
+    }
+    $pricing = is_array( $raw['pricing'] ?? null ) ? $raw['pricing'] : array();
+    return array(
+        'provider' => 'anthropic',
+        'model' => sanitize_text_field( $raw['selectedModel'] ),
+        'maxJobUsd' => (float) $raw['maxJobBudgetUsd'],
+        'inputPrice' => is_numeric( $pricing['input'] ?? null ) ? (float) $pricing['input'] : 0.0,
+        'outputPrice' => is_numeric( $pricing['output'] ?? null ) ? (float) $pricing['output'] : 0.0,
+        'enabled' => true === ( $raw['enabled'] ?? false ),
+        'configured' => true === ( $raw['configured'] ?? false ),
+        'hasProviderCredential' => true === ( $raw['hasProviderCredential'] ?? false ),
+        'pricingSource' => sanitize_text_field( (string) ( $raw['pricingSource'] ?? '' ) ),
+    );
+}
