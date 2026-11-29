@@ -116,10 +116,12 @@ function smpc_team_step( string $id ) {
         return new WP_Error( 'job_store_failed', 'Could not checkpoint phase intent.' );
     }
     try {
-        $reply = smpc_remote( 'POST', '/api/capabilities/ai/text',
-            array( 'system' => $prompt['system'], 'prompt' => $prompt['prompt'] ) );
+        // Same PHP call signature used by SyndaMorph's real generation boundary.
+        // This POC intentionally does not silently emulate streaming.
+        $reply = smpc_models_generate_compatible( 'anthropic', '',
+            $prompt['system'], $prompt['prompt'], 2048, false, null, array(), '' );
         if ( is_wp_error( $reply ) ) {
-            $row['job']['error'] = 'provider_transport_or_request_failed';
+            $row['job']['error'] = $reply->get_error_code();
             $row['job']['status'] = 'failed';
             $row['job']['phase'] = 'Failed';
         } else {
@@ -127,7 +129,8 @@ function smpc_team_step( string $id ) {
             $row['job']['usage'][] = array( 'phase' => $role,
                 'inputTokens' => (int) ( $usage['inputTokens'] ?? 0 ),
                 'outputTokens' => (int) ( $usage['outputTokens'] ?? 0 ) );
-            $row['estimatedCostUsd'] += (float) ( $reply['estimatedCostUsd'] ?? 0 );
+            // Actual token-cost estimate belongs to the consumer's billing policy.
+            // This POC leaves it unset until the consumer has verified backend pricing metadata.
             $row['model'] = sanitize_text_field( (string) ( $reply['model'] ?? '' ) );
             $parsed = smpc_team_validate_answer( $role, (string) ( $reply['text'] ?? '' ) );
             if ( is_wp_error( $parsed ) ) {
