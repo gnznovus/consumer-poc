@@ -23,3 +23,28 @@ jobs:
       - run: php tests/shared-workflow-test.php
       - run: php tests/shared-team-test.php
       - run: node --check assets/admin.js
+  cross-repo-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gnznovus/backend-poc
+          ref: feat/shared-capability-migration-poc
+          path: .integration/backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gnznovus/SyndaMorph
+          ref: feat/secure-gateway-leasing-v1
+          path: .integration/syndamorph
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix .integration/backend ci --no-audit --no-fund
+      - run: php -l tests/production-contract-replay.php
+      - run: node --check tests/production-contract-replay.mjs
+      - run: node tests/production-contract-replay.mjs
