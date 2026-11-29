@@ -35,3 +35,11 @@ SyndaMorph's full production collaboration and local cost cutoff remain in WordP
 The **Inspect HTML in Chromium** action sends `includeScreenshots:true` for mobile and desktop viewports. The WordPress consumer receives bounded PNG base64 images and generic measurements, previews the screenshots in the admin UI, and deliberately omits base64 from the raw JSON display.
 
 The backend does not judge whether the design is good or compile Gutenberg. The consumer still owns visual acceptance and its own publishing decisions. This POC restricts source HTML to plain headings and paragraphs; production SyndaMorph's existing Playwright and comparison workflow is not replaced by the demonstration.
+
+## Scoped consumer credential
+
+The migration POC now sends `X-Consumer-Key` for backend capability calls (including SSE), rather than the backend's operator `X-API-Key`. The WordPress settings field is therefore a **consumer capability key**.
+
+The backend must provision a matching consumer ID/secret with the relevant scopes: `ai:execute`, `browser:inspect`, `catalog:read`, `usage:read`; add `jobs:legacy` only to compare the old `/api/jobs` workflow. No provider or operator key should be stored in WordPress for the migrated architecture.
+
+No live staging credentials or provider API calls were configured by these commits; existing POC `main` remains unchanged.
