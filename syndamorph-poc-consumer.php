@@ -2,12 +2,13 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.8-dev
+ * Version: 0.0.9-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/includes/shared-team.php';
 require_once __DIR__ . '/includes/production-generation-adapter.php';
+require_once __DIR__ . '/includes/production-generation-stream.php';
 
 function smpc_origin() {
     $raw = (string) get_option( 'smpc_api_url', '' );
