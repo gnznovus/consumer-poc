@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.3
+ * Version: 0.0.4
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -70,7 +70,7 @@ function smpc_page() {
             $settings_notice = 'Backend settings saved.';
         }
     }
-    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.3', true );
+    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.4', true );
     wp_add_inline_script( 'smpc-admin', 'window.SyndaMorphPOC=' . wp_json_encode( array(
         'endpoint' => admin_url( 'admin-ajax.php' ),
         'nonce' => wp_create_nonce( 'smpc_admin' ),
@@ -149,6 +149,13 @@ add_action( 'wp_ajax_smpc_action', function () {
             $allowed = array( 'core/group', 'core/heading', 'core/paragraph', 'core/buttons', 'core/button' );
             $check = static function ( $items ) use ( &$check, $allowed ) {
                 foreach ( $items as $block ) {
+                    // WordPress parses whitespace between top-level blocks as a null-name
+                    // freeform block. Accept formatting whitespace, not arbitrary HTML.
+                    if ( null === $block['blockName'] ) {
+                        if ( '' !== trim( (string) ( $block['innerHTML'] ?? '' ) ) ||
+                            ! empty( $block['innerBlocks'] ) ) { return false; }
+                        continue;
+                    }
                     if ( ! in_array( $block['blockName'], $allowed, true ) ) { return false; }
                     if ( ! $check( $block['innerBlocks'] ) ) { return false; }
                 }
