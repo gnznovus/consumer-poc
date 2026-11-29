@@ -7,17 +7,13 @@ This is a standalone, disposable experiment. It does not replace or alter SyndaM
 ## Installation
 
 1. Install this folder as a WordPress plugin (or ZIP its contents into a folder named `syndamorph-wp-consumer-poc`).
-2. Put the following in `wp-config.php` **before** WordPress boots:
+2. Activate **SyndaMorph API Consumer POC**.
+3. Open **Tools → SyndaMorph API POC** and enter the **Backend URL** and matching **API key** in the connection form. Click **Save connection**.
+4. Enter title/brief → **Run mock AI team** → **Refresh job** until complete → **Import Gutenberg draft**.
 
-   ```php
-   define('SYNDAMORPH_POC_API_URL', 'http://127.0.0.1:3105');
-   define('SYNDAMORPH_POC_API_KEY', 'the-secret-used-by-the-Node-backend');
-   ```
+The connection form persists the URL and key in WordPress options (POC only). The key is never re-displayed in the form; leave the field empty to keep it, or enter a new value to replace it. No `wp-config.php` changes are needed.
 
-   `127.0.0.1` works only when WordPress and the Node process run on the same machine. For remote WordPress, use a reachable HTTPS backend origin. Keep the key in server-side config, not browser JavaScript.
-3. Activate **SyndaMorph API Consumer POC**.
-4. Open **Tools → SyndaMorph API POC**.
-5. Enter title/brief → **Run mock AI team** → **Refresh job** until complete → **Import Gutenberg draft**.
+`http://127.0.0.1:3105` works only if WordPress and Node run on the **same machine**. For remote WordPress, use a reachable **HTTPS** backend origin. The API key remains server-side and is not exposed to browser JavaScript.
 
 ## What this proves
 
