@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.10-dev
+ * Version: 0.0.11-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -28,7 +28,7 @@ function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
     $key = (string) get_option( 'smpc_api_key', '' );
     if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
-    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate|catalog)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/(?:text|generate|catalog|usage)|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
         'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 75 : 12,
@@ -193,7 +193,7 @@ function smpc_page() {
 <p>Discover a comfortable stay.</p></textarea></label></p>
             <p class="description">Paid AI modes call the configured backend. The migration-branch mode owns prompts, source validation, and Gutenberg compilation in WordPress; the backend provides generic inference only. Submit once; draft import remains manual.</p>
             <p class="description">HTML POC supports plain-text &lt;h1&gt;–&lt;h6&gt; and &lt;p&gt; tags only. Unsupported markup is rejected, not silently discarded.</p>
-            <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button> <button id="smpc-browser-inspect" class="button">Inspect HTML in Chromium</button> <button id="smpc-catalog" class="button">Inspect AI models</button></p>
+            <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button> <button id="smpc-browser-inspect" class="button">Inspect HTML in Chromium</button> <button id="smpc-catalog" class="button">Inspect AI models</button> <button id="smpc-usage" class="button">Backend usage</button></p>
             <p id="smpc-notice" role="status" aria-live="polite"></p>
             <h3>Job evidence</h3>
             <pre id="smpc-summary" style="padding:14px;background:#f0f5f9;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre>
@@ -237,6 +237,10 @@ add_action( 'wp_ajax_smpc_action', function () {
         if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
         $result = smpc_team_step( $job_id );
         if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 409 ); }
+        wp_send_json_success( $result );
+    } elseif ( 'usage_summary' === $task ) {
+        $result = smpc_remote( 'GET', '/api/capabilities/ai/usage' );
+        if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
         wp_send_json_success( $result );
     } elseif ( 'model_catalog' === $task ) {
         $result = smpc_models_catalog_compatible( 'anthropic' );
