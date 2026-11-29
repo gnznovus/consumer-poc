@@ -1,3 +1,7 @@
+## Architecture POC findings (2026-11-29)
+
+**Feasibility verdict: PASS (POC).** See [evidence matrix and lead handoff](docs/ARCHITECTURE_POC_RESULTS_2026-11-29.md). A React-initiated real AI job completed; the WordPress-initiated real AI job traversed all four phases and returned an intentional validator rejection, proving the round trip and error reporting. Gutenberg draft import was verified separately with the mock pipeline. **A real-AI result imported through WordPress has not been demonstrated**; the POC is not a production-readiness certification.
+
 # SyndaMorph WordPress API Consumer POC
 
 Minimal WordPress plugin demonstrating **WordPress → authenticated remote Node API → mock, deterministic HTML or paid AI team → editable Gutenberg draft**.
@@ -25,7 +29,7 @@ The connection form persists the URL and key in WordPress options (POC only). Th
 
 - Real Anthropic execution is available through the backend, but full production-grade AI collaboration, Playwright integration, CSS fidelity, ZIP delivery, and lease handling remain out of scope.
 - Jobs are volatile and restarting the backend loses their state.
-- Each import creates a separate **draft** intentionally; no in-place updates in this architecture-only experiment.
+- The first import of each backend job creates a **draft**; repeat imports of the same job return the existing page. There is no in-place content synchronization.
 - Administrator-only WordPress AJAX using a nonce; the shared backend POC key is server-side only.
 - Run against a disposable WordPress site. Do not install alongside production SyndaMorph for a production workflow.
 
@@ -42,17 +46,17 @@ The Plesk Node app must be updated to the matching backend revision before runni
 Permit whitespace-only freeform blocks created by WordPress `parse_blocks()` between top-level Gutenberg blocks. Reject non-whitespace freeform HTML and unsupported block types as before.
 
 
-## Experimental real-AI backend mode (not yet live-validated)
+## Experimental real-AI backend mode (live transport validated)
 
 The WordPress UI now offers **Real AI team (experimental, paid)**. It submits the same strict text-only HTML subset with `mode: "ai"` over the existing authenticated HTTPS connection, polls the asynchronous backend job, and permits the named `anthropic-ai-poc-v1` result through the existing native Gutenberg block allowlist. Failed jobs report their sanitized backend error and are not importable. All imports remain administrator-only drafts.
 
-The Anthropic key and exact model ID are configured **only on the separate Node backend**, never in the WordPress connection form. Install matching `backend-poc` and `consumer-poc` revisions first. This update does **not** prove paid model execution, real-browser fidelity, the production SyndaMorph compiler or Adaptive Surgery. The backend's real-AI mode is limited to a four-call experimental team with a strict heading/paragraph compiler. Paid execution requires separately approved budget/configuration and verification. Keep existing mock and deterministic HTML workflows as controls.
+The Anthropic key and exact model ID are configured **only on the separate Node backend**, never in the WordPress connection form. Install matching `backend-poc` and `consumer-poc` revisions first. The paid model execution and WordPress round trip were subsequently observed; this does **not** prove a successful real-AI draft import, visual fidelity, the production SyndaMorph compiler or Adaptive Surgery. The backend's real-AI mode is limited to a four-call experimental team with a strict heading/paragraph compiler. Paid execution requires separately approved budget/configuration and verification. Keep existing mock and deterministic HTML workflows as controls.
 
 ## Backend-managed AI credentials (November 29 POC update)
 
 Real-AI provider credentials, model IDs, token rates, and the per-job estimated budget are now entered via the **`backend-poc` React dashboard**, not WordPress and not Plesk's Anthropic environment variables. The WordPress consumer still uses its existing authenticated **Backend URL + API key** connection and the existing `ai` workflow. No WordPress plugin code update is needed for this backend configuration milestone.
 
-First save a provider API key in the backend dashboard, refresh the live Anthropic model catalog, select the exact model ID, enter verified USD-per-million-token input/output pricing and the job budget, then explicitly enable paid execution when authorized. The backend never returns the provider key to WordPress. The budget is a conservative admission estimate, **not guaranteed billing or an account-wide spending limit**. Do not run paid jobs before `backend-poc` tests, deployment, and authorization have been verified.
+First save a provider API key in the backend dashboard, refresh the live Anthropic model catalog, select the exact model ID, let backend-managed reference pricing populate automatically, set the job budget, then explicitly enable paid execution when authorized. The backend never returns the provider key to WordPress. The budget is a conservative admission estimate, **not guaranteed billing or an account-wide spending limit**. Do not run paid jobs before `backend-poc` tests, deployment, and authorization have been verified.
 
 ## v0.0.5 — Real AI end-to-end WordPress test
 
