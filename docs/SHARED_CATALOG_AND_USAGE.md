@@ -29,3 +29,9 @@ SyndaMorph's full production collaboration and local cost cutoff remain in WordP
 `php tests/production-model-catalog-test.php` checks selected-model mapping, pricing preservation, max output token metadata, rejection of provider mismatches, and no provider key. Existing production-signature and four-agent tests remain active.
 
 **Open for subsequent integration:** scoped consumer authentication, true multi-consumer accounting, full catalog pagination, provider budget snapshot parity, live SSE and Chromium tests, and a real SyndaMorph engine replay.
+
+## Visual evidence from shared browser tool
+
+The **Inspect HTML in Chromium** action sends `includeScreenshots:true` for mobile and desktop viewports. The WordPress consumer receives bounded PNG base64 images and generic measurements, previews the screenshots in the admin UI, and deliberately omits base64 from the raw JSON display.
+
+The backend does not judge whether the design is good or compile Gutenberg. The consumer still owns visual acceptance and its own publishing decisions. This POC restricts source HTML to plain headings and paragraphs; production SyndaMorph's existing Playwright and comparison workflow is not replaced by the demonstration.
