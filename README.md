@@ -36,3 +36,7 @@ From **Tools → SyndaMorph API POC**, select **Real HTML → Gutenberg**, enter
 The initial HTML subset is intentionally restricted to plain-text `<h1>`–`<h6>` and `<p>` elements with no attributes or nested markup. Unsupported input fails explicitly. No real AI, Playwright, styling or production SyndaMorph compiler migration is included yet.
 
 The Plesk Node app must be updated to the matching backend revision before running the HTML workflow. Keep the admin-configured HTTPS backend URL and key unchanged when upgrading this plugin.
+
+## v0.0.4 Gutenberg import patch
+
+Permit whitespace-only freeform blocks created by WordPress `parse_blocks()` between top-level Gutenberg blocks. Reject non-whitespace freeform HTML and unsupported block types as before.
