@@ -197,6 +197,7 @@ function smpc_page() {
             <p id="smpc-notice" role="status" aria-live="polite"></p>
             <h3>Job evidence</h3>
             <pre id="smpc-summary" style="padding:14px;background:#f0f5f9;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre>
+            <div id="smpc-browser-images" aria-label="Chromium visual evidence" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px"></div>
             <details><summary>Raw backend job JSON</summary>
             <pre id="smpc-status" style="padding:16px;background:#f6f7f7;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
         </div>
