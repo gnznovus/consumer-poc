@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {spawnSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(here,'..');
@@ -54,10 +54,18 @@ try{
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
-  const result=spawnSync('php',[path.join(root,'tests','production-contract-replay.php')],{
-    encoding:'utf8',timeout:30000,
-    env:{...process.env,POC_BACKEND_URL:url,POC_CONSUMER_KEY:consumer,
-      SYNDAMORPH_SOURCE_FILE:source}
+  // Spawn asynchronously: this Node process must keep serving the HTTP requests.
+  const result=await new Promise((resolve,reject)=>{
+    const child=spawn('php',[path.join(root,'tests','production-contract-replay.php')],{
+      env:{...process.env,POC_BACKEND_URL:url,POC_CONSUMER_KEY:consumer,
+        SYNDAMORPH_SOURCE_FILE:source},stdio:['ignore','pipe','pipe']
+    });
+    let stdout='',stderr='';
+    const timer=setTimeout(()=>{child.kill('SIGKILL');reject(Error('PHP replay timed out'));},30000);
+    child.stdout.on('data',b=>stdout+=b.toString());
+    child.stderr.on('data',b=>stderr+=b.toString());
+    child.on('error',error=>{clearTimeout(timer);reject(error);});
+    child.on('close',code=>{clearTimeout(timer);resolve({status:code,stdout,stderr});});
   });
   if(result.stdout)process.stdout.write(result.stdout);
   if(result.stderr)process.stderr.write(result.stderr);
