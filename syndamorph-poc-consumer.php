@@ -2,10 +2,11 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.6-dev
+ * Version: 0.0.7-dev
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+require_once __DIR__ . '/includes/shared-team.php';
 
 function smpc_origin() {
     $raw = (string) get_option( 'smpc_api_url', '' );
@@ -24,10 +25,10 @@ function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
     $key = (string) get_option( 'smpc_api_key', '' );
     if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
-    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/ai/text)$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
+    if ( ! preg_match( '~^/api/(?:jobs(?:/[a-f0-9-]{36})?|capabilities/(?:ai/text|browser/inspect))$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
-        'timeout' => '/api/capabilities/ai/text' === $path ? 55 : 12,
+        'timeout' => str_starts_with( $path, '/api/capabilities/' ) ? 55 : 12,
         'redirection' => 0,
         'sslverify' => true,
         'headers' => array( 'X-API-Key' => $key, 'Accept' => 'application/json' ),
@@ -181,7 +182,7 @@ function smpc_page() {
         <div id="smpc-root" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px">
             <p><label><strong>Page title</strong><br><input id="smpc-title" class="regular-text" value="Hotel demo" maxlength="100"></label></p>
             <p><label for="smpc-mode"><strong>Workflow</strong></label><br>
-                <select id="smpc-mode"><option value="mock">Mock AI team (baseline)</option><option value="html">Real HTML → Gutenberg (strict POC subset)</option><option value="ai">Real AI team (experimental, paid)</option><option value="shared">Consumer-owned AI workflow (paid, migration branch)</option></select></p>
+                <select id="smpc-mode"><option value="mock">Mock AI team (baseline)</option><option value="html">Real HTML → Gutenberg (strict POC subset)</option><option value="ai">Real AI team (experimental, paid)</option><option value="shared">Consumer-owned single inference (paid)</option><option value="shared-team">Consumer-owned four-agent AI team (paid)</option></select></p>
             <p><label><strong>Source brief (mock)</strong><br><textarea id="smpc-brief" rows="4" style="width:100%;max-width:650px" maxlength="1200">A welcome page showcasing our rooms and amenities.</textarea></label></p>
             <p><label><strong>Source HTML (real conversion)</strong><br><textarea id="smpc-html" rows="6" style="width:100%;max-width:650px" maxlength="12000"><h1>Hotel demo</h1>
 <p>Welcome to our hotel and rooms.</p>
@@ -211,10 +212,15 @@ add_action( 'wp_ajax_smpc_action', function () {
         if ( strlen( $title ) < 2 || strlen( $title ) > 100 ) {
             wp_send_json_error( array( 'message' => 'Enter a title and a brief.' ), 400 );
         }
-        $mode = isset( $_POST['mode'] ) && in_array( sanitize_key( wp_unslash( $_POST['mode'] ) ), array( 'html', 'ai', 'shared' ), true ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'mock';
+        $mode = isset( $_POST['mode'] ) && in_array( sanitize_key( wp_unslash( $_POST['mode'] ) ), array( 'html', 'ai', 'shared', 'shared-team' ), true ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'mock';
         $source_html = isset( $_POST['source_html'] ) && is_string( $_POST['source_html'] ) ? wp_unslash( $_POST['source_html'] ) : '';
-        if ( in_array( $mode, array( 'html', 'ai', 'shared' ), true ) && ( strlen( $source_html ) > 12000 || strlen( $source_html ) < 7 ) ) {
+        if ( in_array( $mode, array( 'html', 'ai', 'shared', 'shared-team' ), true ) && ( strlen( $source_html ) > 12000 || strlen( $source_html ) < 7 ) ) {
             wp_send_json_error( array( 'message' => 'HTML source must be 7–12000 bytes.' ), 400 );
+        }
+        if ( 'shared-team' === $mode ) {
+            $result = smpc_team_start( $title, $source_html );
+            if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 ); }
+            wp_send_json_success( $result );
         }
         if ( 'shared' === $mode ) {
             $result = smpc_shared_run( $title, $source_html );
@@ -224,9 +230,21 @@ add_action( 'wp_ajax_smpc_action', function () {
         $result = smpc_remote( 'POST', '/api/jobs', in_array( $mode, array( 'html', 'ai' ), true )
             ? array( 'mode' => $mode, 'title' => $title, 'sourceHtml' => $source_html )
             : array( 'mode' => 'mock', 'title' => $title, 'brief' => $brief ) );
+    } elseif ( 'team_step' === $task ) {
+        if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
+        $result = smpc_team_step( $job_id );
+        if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 409 ); }
+        wp_send_json_success( $result );
+    } elseif ( 'browser_inspect' === $task ) {
+        $inspect_html = isset( $_POST['source_html'] ) && is_string( $_POST['source_html'] ) ? wp_unslash( $_POST['source_html'] ) : '';
+        if ( strlen( $inspect_html ) > 12000 || false === smpc_shared_blocks( $inspect_html ) ) { wp_send_json_error( array( 'message' => 'Unsupported inspection HTML.' ), 400 ); }
+        $result = smpc_remote( 'POST', '/api/capabilities/browser/inspect', array( 'html' => $inspect_html, 'viewports' => array( 390, 1440 ) ) );
+        if ( is_wp_error( $result ) ) { wp_send_json_error( array( 'message' => $result->get_error_message() ), 502 ); }
+        wp_send_json_success( $result );
     } elseif ( in_array( $task, array( 'poll', 'import' ), true ) ) {
         if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $job_id ) ) { wp_send_json_error( array( 'message' => 'Invalid job ID.' ), 400 ); }
-        $result = smpc_shared_load( $job_id );
+        $team = smpc_team_load( $job_id );
+        $result = false !== $team ? smpc_team_public( $team ) : smpc_shared_load( $job_id );
         if ( false === $result ) { $result = smpc_remote( 'GET', '/api/jobs/' . $job_id ); }
         if ( ! is_wp_error( $result ) && 'import' === $task ) {
             if ( ( $result['status'] ?? '' ) !== 'completed' || ! is_array( $result['result'] ?? null ) ) {
@@ -235,7 +253,7 @@ add_action( 'wp_ajax_smpc_action', function () {
             $data = $result['result'];
             $markup = $data['blockMarkup'] ?? null;
             // This POC accepts only the known deterministic generator output, never arbitrary remote HTML.
-            if ( ! in_array( $data['engine'] ?? '', array( 'deterministic-mock', 'html-core-v1', 'anthropic-ai-poc-v1', 'wp-owned-shared-inference-v1' ), true ) || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
+            if ( ! in_array( $data['engine'] ?? '', array( 'deterministic-mock', 'html-core-v1', 'anthropic-ai-poc-v1', 'wp-owned-shared-inference-v1', 'wp-owned-four-agent-v1' ), true ) || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
                 ! str_contains( $markup, '<!-- wp:' ) ||
                 preg_match( '/<(?:script|iframe|object|embed|form|style)\b/i', $markup ) ) {
                 wp_send_json_error( array( 'message' => 'Unexpected Gutenberg result.' ), 422 );
