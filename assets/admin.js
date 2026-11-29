@@ -8,6 +8,7 @@
   const importBtn = $('smpc-import');
   const inspectBtn = $('smpc-browser-inspect');
   const catalogBtn = $('smpc-catalog');
+  const usageBtn = $('smpc-usage');
   const status = $('smpc-status');
   const notice = $('smpc-notice');
   const summary = $('smpc-summary');
@@ -33,6 +34,7 @@
     refresh.disabled = busy || !current || !cfg.configured;
     if (inspectBtn) inspectBtn.disabled = busy || !cfg.configured;
     if (catalogBtn) catalogBtn.disabled = busy || !cfg.configured;
+    if (usageBtn) usageBtn.disabled = busy || !cfg.configured;
     importBtn.disabled = busy || !current || current.status !== 'completed' ||
       !current.result || importedJob === current.id || !cfg.configured;
   };
@@ -214,6 +216,23 @@
         '. Prices are server-maintained reference values.');
     } catch (error) {
       show('Model catalog unavailable: ' + error.message);
+    } finally { busy = false; buttons(); }
+  });
+  if (usageBtn) usageBtn.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; buttons();
+    show('Reading backend usage journal…');
+    try {
+      const usage = await request('usage_summary');
+      status.textContent = JSON.stringify(usage, null, 2);
+      show('Backend recorded ' + usage.events + ' inference events; estimated provider cost 
+  showMode();
+  render();
+})();
+ +
+        Number(usage.estimatedCostUsd || 0).toFixed(6) + '. POC-wide, not per-job billing.');
+    } catch (error) {
+      show('Usage journal unavailable: ' + error.message);
     } finally { busy = false; buttons(); }
   });
   window.addEventListener('pagehide', stopPolling);
