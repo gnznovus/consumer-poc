@@ -7,6 +7,7 @@
   const refresh = $('smpc-refresh');
   const importBtn = $('smpc-import');
   const inspectBtn = $('smpc-browser-inspect');
+  const catalogBtn = $('smpc-catalog');
   const status = $('smpc-status');
   const notice = $('smpc-notice');
   const summary = $('smpc-summary');
@@ -31,6 +32,7 @@
     start.disabled = busy || !cfg.configured;
     refresh.disabled = busy || !current || !cfg.configured;
     if (inspectBtn) inspectBtn.disabled = busy || !cfg.configured;
+    if (catalogBtn) catalogBtn.disabled = busy || !cfg.configured;
     importBtn.disabled = busy || !current || current.status !== 'completed' ||
       !current.result || importedJob === current.id || !cfg.configured;
   };
@@ -199,6 +201,20 @@
     } catch (error) {
       show('Browser inspection failed: ' + error.message);
     } finally {busy = false; buttons();}
+  });
+  if (catalogBtn) catalogBtn.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; buttons();
+    show('Fetching server-owned model catalog…');
+    try {
+      const catalog = await request('model_catalog');
+      status.textContent = JSON.stringify(catalog, null, 2);
+      show('Provider ' + catalog.provider + ': ' + catalog.models.length +
+        ' models returned; selected model ' + (catalog.settings?.model || 'none') +
+        '. Prices are server-maintained reference values.');
+    } catch (error) {
+      show('Model catalog unavailable: ' + error.message);
+    } finally { busy = false; buttons(); }
   });
   window.addEventListener('pagehide', stopPolling);
   showMode();
