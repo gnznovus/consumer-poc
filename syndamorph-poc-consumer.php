@@ -77,7 +77,7 @@ function smpc_shared_compile( array $items ): string {
                 $text . '</' . $tag . '><!-- /wp:heading -->';
         }
     }
-    return implode( "\\n", $out );
+    return implode( "\n", $out );
 }
 function smpc_shared_key( string $job_id ): string {
     return 'smpc_shared_' . str_replace( '-', '', $job_id );
@@ -94,7 +94,7 @@ function smpc_shared_run( string $title, string $source_html ) {
         wp_json_encode( array( 'sourceHtml' => $source_html ), JSON_INVALID_UTF8_SUBSTITUTE );
     $reply = smpc_remote( 'POST', '/api/capabilities/ai/text', array( 'system' => $system, 'prompt' => $prompt ) );
     if ( is_wp_error( $reply ) ) { return $reply; }
-    $candidate = smpc_shared_blocks( (string) ( $reply['text'] ?? '' ) );
+    $candidate = is_string( $reply['text'] ?? null ) ? smpc_shared_blocks( $reply['text'] ) : false;
     // The consumer makes the acceptance decision; provider infrastructure never sees Gutenberg.
     $passed = is_array( $candidate ) && $candidate === $source;
     $id = wp_generate_uuid4();
@@ -187,7 +187,7 @@ function smpc_page() {
 <p>Welcome to our hotel and rooms.</p>
 <h2>Our services</h2>
 <p>Discover a comfortable stay.</p></textarea></label></p>
-            <p class="description">Real AI mode sends this HTML to the already configured backend and uses paid provider calls. Submit once; the job is monitored automatically and draft import remains manual.</p>
+            <p class="description">Paid AI modes call the configured backend. The migration-branch mode owns prompts, source validation, and Gutenberg compilation in WordPress; the backend provides generic inference only. Submit once; draft import remains manual.</p>
             <p class="description">HTML POC supports plain-text &lt;h1&gt;–&lt;h6&gt; and &lt;p&gt; tags only. Unsupported markup is rejected, not silently discarded.</p>
             <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button></p>
             <p id="smpc-notice" role="status" aria-live="polite"></p>
@@ -238,7 +238,7 @@ add_action( 'wp_ajax_smpc_action', function () {
             if ( ! in_array( $data['engine'] ?? '', array( 'deterministic-mock', 'html-core-v1', 'anthropic-ai-poc-v1', 'wp-owned-shared-inference-v1' ), true ) || ! is_string( $markup ) || strlen( $markup ) > 16000 ||
                 ! str_contains( $markup, '<!-- wp:' ) ||
                 preg_match( '/<(?:script|iframe|object|embed|form|style)\b/i', $markup ) ) {
-                wp_send_json_error( array( 'message' => 'Unexpected mock result.' ), 422 );
+                wp_send_json_error( array( 'message' => 'Unexpected Gutenberg result.' ), 422 );
             }
             $blocks = parse_blocks( $markup );
             $allowed = array( 'core/group', 'core/heading', 'core/paragraph', 'core/buttons', 'core/button' );
