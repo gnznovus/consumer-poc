@@ -2,13 +2,13 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.1
+ * Version: 0.0.2
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 function smpc_origin() {
-    $raw = defined( 'SYNDAMORPH_POC_API_URL' ) ? (string) SYNDAMORPH_POC_API_URL : '';
+    $raw = (string) get_option( 'smpc_api_url', '' );
     if ( ! $raw || ! filter_var( $raw, FILTER_VALIDATE_URL ) ) { return ''; }
     $parts = wp_parse_url( $raw );
     if ( ! is_array( $parts ) || isset( $parts['user'], $parts['pass'] ) || ! empty( $parts['query'] ) || ! empty( $parts['fragment'] ) || ! empty( $parts['path'] ) && '/' !== $parts['path'] ) { return ''; }
@@ -22,8 +22,8 @@ function smpc_origin() {
 
 function smpc_remote( $method, $path, $body = null ) {
     $origin = smpc_origin();
-    $key = defined( 'SYNDAMORPH_POC_API_KEY' ) ? (string) SYNDAMORPH_POC_API_KEY : '';
-    if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Configure the backend URL and API key in wp-config.php.' ); }
+    $key = (string) get_option( 'smpc_api_key', '' );
+    if ( ! $origin || strlen( $key ) < 24 ) { return new WP_Error( 'smpc_config', 'Enter the backend URL and API key in Tools → SyndaMorph API POC.' ); }
     if ( ! preg_match( '~^/api/jobs(?:/[a-f0-9-]{36})?$~D', $path ) ) { return new WP_Error( 'smpc_route', 'Unsupported backend route.' ); }
     $args = array(
         'method' => $method,
@@ -51,16 +51,48 @@ add_action( 'admin_menu', function () {
 
 function smpc_page() {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
-    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.1', true );
+    $settings_notice = '';
+    if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['smpc_save_settings'] ) ) {
+        check_admin_referer( 'smpc_save_settings', 'smpc_settings_nonce' );
+        $new_url = isset( $_POST['smpc_api_url'] ) && is_string( $_POST['smpc_api_url'] )
+            ? trim( wp_unslash( $_POST['smpc_api_url'] ) ) : '';
+        $new_key = isset( $_POST['smpc_api_key'] ) && is_string( $_POST['smpc_api_key'] )
+            ? trim( wp_unslash( $_POST['smpc_api_key'] ) ) : '';
+        $old_url = (string) get_option( 'smpc_api_url', '' );
+        update_option( 'smpc_api_url', esc_url_raw( $new_url ), false );
+        if ( ! smpc_origin() ) {
+            update_option( 'smpc_api_url', $old_url, false );
+            $settings_notice = 'Invalid URL. Use a full HTTPS origin, or localhost HTTP for local tests.';
+        } elseif ( '' !== $new_key && strlen( $new_key ) < 24 ) {
+            $settings_notice = 'API key must be at least 24 characters. Previous key was retained.';
+        } else {
+            if ( '' !== $new_key ) { update_option( 'smpc_api_key', $new_key, false ); }
+            $settings_notice = 'Backend settings saved.';
+        }
+    }
+    wp_enqueue_script( 'smpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.0.2', true );
     wp_add_inline_script( 'smpc-admin', 'window.SyndaMorphPOC=' . wp_json_encode( array(
         'endpoint' => admin_url( 'admin-ajax.php' ),
         'nonce' => wp_create_nonce( 'smpc_admin' ),
-        'configured' => (bool) smpc_origin(),
+        'configured' => (bool) smpc_origin() && strlen( (string) get_option( 'smpc_api_key', '' ) ) >= 24,
     ) ) . ';', 'before' );
     ?>
     <div class="wrap"><h1>SyndaMorph — API Consumer POC</h1>
         <p>WordPress talks to the standalone Node backend, then imports a Gutenberg draft. This is not the full SyndaMorph product.</p>
-        <?php if ( ! smpc_origin() ) : ?><div class="notice notice-error"><p>Set SYNDAMORPH_POC_API_URL and SYNDAMORPH_POC_API_KEY in wp-config.php.</p></div><?php endif; ?>
+        <?php if ( $settings_notice ) : ?><div class="notice notice-info"><p><?php echo esc_html( $settings_notice ); ?></p></div><?php endif; ?>
+        <form method="post" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px;margin-bottom:18px">
+            <h2>Backend connection</h2>
+            <?php wp_nonce_field( 'smpc_save_settings', 'smpc_settings_nonce' ); ?>
+            <p><label for="smpc-api-url"><strong>Backend URL</strong></label><br>
+                <input id="smpc-api-url" name="smpc_api_url" type="url" class="regular-text" required
+                    value="<?php echo esc_attr( (string) get_option( 'smpc_api_url', '' ) ); ?>"
+                    placeholder="https://your-backend-domain.example"></p>
+            <p><label for="smpc-api-key"><strong>API key</strong></label><br>
+                <input id="smpc-api-key" name="smpc_api_key" type="password" class="regular-text"
+                    autocomplete="new-password" placeholder="<?php echo get_option( 'smpc_api_key' ) ? 'Saved — leave blank to keep existing key' : 'Enter backend API key'; ?>"></p>
+            <p class="description">This disposable POC stores credentials in WordPress options. The existing key is not displayed; enter a new key to replace it.</p>
+            <p><button class="button button-secondary" name="smpc_save_settings" value="1" type="submit">Save connection</button></p>
+        </form>
         <div id="smpc-root" style="max-width:800px;background:white;border:1px solid #ddd;padding:24px;border-radius:8px">
             <p><label><strong>Page title</strong><br><input id="smpc-title" class="regular-text" value="Hotel demo" maxlength="100"></label></p>
             <p><label><strong>Source brief</strong><br><textarea id="smpc-brief" rows="4" style="width:100%;max-width:650px" maxlength="1200">A welcome page showcasing our rooms and amenities.</textarea></label></p>
