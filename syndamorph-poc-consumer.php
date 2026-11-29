@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SyndaMorph API Consumer POC
  * Description: Disposable WordPress-to-Node SyndaMorph architecture proof; not the real SyndaMorph plugin.
- * Version: 0.0.4
+ * Version: 0.0.5
  * Requires PHP: 8.1
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -102,10 +102,14 @@ function smpc_page() {
 <p>Welcome to our hotel and rooms.</p>
 <h2>Our services</h2>
 <p>Discover a comfortable stay.</p></textarea></label></p>
+            <p class="description">Real AI mode sends this HTML to the already configured backend and uses paid provider calls. Submit once; the job is monitored automatically and draft import remains manual.</p>
             <p class="description">HTML POC supports plain-text &lt;h1&gt;–&lt;h6&gt; and &lt;p&gt; tags only. Unsupported markup is rejected, not silently discarded.</p>
             <p><button id="smpc-start" class="button button-primary">Run mock AI team</button> <button id="smpc-refresh" class="button" disabled>Refresh job</button> <button id="smpc-import" class="button" disabled>Import Gutenberg draft</button></p>
             <p id="smpc-notice" role="status" aria-live="polite"></p>
-            <pre id="smpc-status" style="padding:16px;background:#f6f7f7;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+            <h3>Job evidence</h3>
+            <pre id="smpc-summary" style="padding:14px;background:#f0f5f9;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre>
+            <details><summary>Raw backend job JSON</summary>
+            <pre id="smpc-status" style="padding:16px;background:#f6f7f7;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
         </div>
     </div>
     <?php
